@@ -22,6 +22,7 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
   Stall right after 'map drawn' (19:30 and 19:05 builds): the 2048 px drawn map (~300k rects) flushed on the GPU canvas.
   Fix 19:20: on the headset all 2D canvases use willReadFrequently (CPU), drawn map 1024 px with bigger fields. CONFIRMED working on the Quest 2.
   Owner decided: no second jet in the Quest 2 version (bay 2 empty in modes 1 and 2). 512 px overview confirmed on the Quest 2 and made the default in mode 1 (?overview=0 turns it off).
+- 19:40: close-up imagery streamed in mode 1 too, shrunk to 1024 px (?detail=512 smaller, ?detail=0 off), within 12 km, one at a time.
 - Next candidate: small close-up imagery (512 px) streamed near the aircraft only.
 
 ---- Notes inherited from the Quest 3 version ----
