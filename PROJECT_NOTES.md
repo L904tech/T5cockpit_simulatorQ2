@@ -25,6 +25,7 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
 - 19:40: close-up imagery in mode 1 at 1024 px within 12 km: worked well on the Quest 2, but coarse away from Binbrook.
 - 19:50: full 2048 px close-ups within 16 km (as Quest 3), one at a time, unloaded at 1.25× distance (Quest 3: 1.6×).
   ?detail=1024 / 512 / 0 to step down.
+- 20:00: owner found the 16 km edge too close at altitude; imagery streaming now identical to the Quest 3 (30 km, 2 at a time, drop at 1.6×).
 - Next candidate: small close-up imagery (512 px) streamed near the aircraft only.
 
 ---- Notes inherited from the Quest 3 version ----

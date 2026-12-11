@@ -60,7 +60,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
   <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
-  <p class="attr">Q2 version 11 Dec 19:50 (full-detail imagery)</p>
+  <p class="attr">Q2 version 11 Dec 20:00 (imagery as Quest 3)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -969,17 +969,16 @@ async function initImagery(overviewOnly, ovSize) {
     const ov = groundMesh(new THREE.MeshBasicMaterial({ map: await loadTexture('imagery/' + man.overview.file, overviewOnly ? (ovSize > 1 ? ovSize : 512) : 2048) }), 3);
     placeQuad(ov, man.overview.n, man.overview.s, man.overview.w, man.overview.e);
   } catch (e) { return false; }
-  // Quest 2 (mode 1): close-ups at full Quest 3 detail (2048 px) within 16 km, one at a time, and unloaded sooner
-  // behind you than on the Quest 3 to save memory. ?detail=1024 or 512 = smaller pictures, ?detail=0 = overview only.
+  // Quest 2 (mode 1): close-ups exactly as on the Quest 3: 2048 px, within 30 km, two at a time, unloaded at 48 km. ?detail=1024 or 512 = smaller pictures, ?detail=0 = overview only.
   const dq = new URLSearchParams(location.search).get('detail');
   const DETAIL_PX = dq === null ? 2048 : +dq;
   if (overviewOnly && !DETAIL_PX) man = Object.assign({}, man, { detail: [], airfield: null });
-  imagery.px = overviewOnly ? DETAIL_PX : 2048; imagery.near = 16000; imagery.drop = overviewOnly ? 1.25 : 1.6;
+  imagery.px = overviewOnly ? DETAIL_PX : 2048; imagery.near = 30000; imagery.drop = 1.6; // same as the Quest 3 version (owner's request)
   for (const c of man.detail.concat(man.airfield ? [man.airfield] : [])) {
     const m = groundMesh(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }), c === man.airfield ? 7 : 4);
     placeQuad(m, c.n, c.s, c.w, c.e); m.visible = false;
     const ctr = toLocal((c.n + c.s) / 2, (c.w + c.e) / 2);
-    imagery.chunks.push({ ...c, mesh: m, cx: ctr.x, cz: ctr.z, state: 'none', far: c === man.airfield ? 8000 : imagery.near });
+    imagery.chunks.push({ ...c, mesh: m, cx: ctr.x, cz: ctr.z, state: 'none', far: c === man.airfield ? 9000 : imagery.near });
   }
   imagery.ok = true; imagery.files = ['imagery/manifest.json', 'imagery/' + man.overview.file, ...imagery.chunks.map(c => 'imagery/' + c.file)];
   $('attr').innerHTML = '';
@@ -992,7 +991,7 @@ function updateImagery(x, z) {
   if (!imagery.ok) return;
   for (const c of imagery.chunks) {
     const d = Math.hypot(c.cx - x, c.cz - z);
-    if (d < c.far && c.state === 'none' && loading < 1) {
+    if (d < c.far && c.state === 'none' && loading < 2) {
       c.state = 'loading'; loading++;
       loadTexture('imagery/' + c.file, imagery.px).then(t => { c.mesh.material.map = t; c.mesh.material.transparent = true; c.mesh.material.needsUpdate = true; c.mesh.visible = true; c.state = 'ready'; c.fade = 0; })
         .catch(() => { c.state = 'failed'; }).finally(() => { loading--; });
