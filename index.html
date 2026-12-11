@@ -59,10 +59,18 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
     <button class="btn" id="reset">Scramble</button>
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
-  <p class="attr">Q2 version 11 Dec 18:30</p>
+  <p class="attr">Q2 version 11 Dec 18:05</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
+<script>
+// Show any start-up error on the page, so a problem on the headset can be read and reported.
+(function () {
+  const show = t => { const s = document.getElementById('status'), b = document.getElementById('enter'); if (s) s.textContent = 'Problem: ' + t; if (b && b.disabled) b.textContent = 'Could not start (see the message above)'; };
+  addEventListener('error', e => show((e.message || 'error') + (e.lineno ? ' (line ' + e.lineno + ')' : '')));
+  addEventListener('unhandledrejection', e => show(String(e.reason && e.reason.message || e.reason)));
+})();
+</script>
 <script type="module">
 let THREE;
 try { THREE = await import('./vendor/three.module.min.js'); }
@@ -321,6 +329,9 @@ function engineRpmN(n) {
 const _cf = new THREE.Vector3(), _cu = new THREE.Vector3(), _cr = new THREE.Vector3();
 function updateCockpitQ2(dt, stickIn) {
   if (!cpDyn.thr) return;
+  try { updateCockpitQ2b(dt, stickIn); } catch (e) { console.error(e); cpDyn.thr = null; }
+}
+function updateCockpitQ2b(dt, stickIn) {
   // stick and throttles
   cpDyn.stick.rotation.set((stickIn.p || 0) * .28, 0, -(stickIn.r || 0) * .28);
   for (const p of cpDyn.thr) p.rotation.x = .55 - ac.thr * .9 - (ac.reheat ? .25 : 0);
@@ -371,7 +382,7 @@ function drawAI(pitch, bank) {
   g.restore();
   aiTex.needsUpdate = true;
 }
-buildCockpitQ2();
+try { buildCockpitQ2(); } catch (e) { console.error(e); cpDyn.thr = null; setTimeout(() => say('Cockpit model failed (' + e.message + '), flying without it'), 2000); }
 
 /* ================= sky ================= */
 const SUN = new THREE.Vector3(-0.35, 0.62, 0.7).normalize(); // high sun from the south-west
@@ -1345,7 +1356,7 @@ async function enterXR(mode) {
 }
 async function checkXR() {
   let ar = false, vr = false;
-  try { if (navigator.xr) vr = await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) {}
+  try { if (navigator.xr) vr = await Promise.race([navigator.xr.isSessionSupported('immersive-vr'), new Promise(r => setTimeout(() => r(true), 3000))]); } catch (e) { vr = !!navigator.xr; }
   if (vr) { enterBtn.textContent = 'Enter cockpit (VR)'; enterBtn.disabled = false; enterBtn.onclick = () => enterXR('immersive-vr'); }
   else { enterBtn.textContent = 'Open in the Quest Browser to fly in VR'; enterBtn.disabled = true; }
 }
