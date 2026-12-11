@@ -60,7 +60,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
   <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
-  <p class="attr">Q2 version 11 Dec 20:00 (plain hangar jet)</p>
+  <p class="attr">Q2 version 11 Dec 19:05 (no second jet)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -711,7 +711,7 @@ function layoutDoors(k) { // concertina doors: each bay splits in the middle and
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; })();
   const apron = groundMesh(new THREE.MeshBasicMaterial({ map: apronTex }), 10);
   apron.position.set(0, .02, -(QRA_GAP + 6) / 2 + 2); apron.scale.set(26, QRA_GAP + 6, 1); apron.rotation.x = -Math.PI / 2; worldRoot.remove(apron); qra.add(apron);
-  procJet = makeLightning(B2, 10.5); qra.add(procJet);
+  if (LITE < 1) { procJet = makeLightning(B2, 10.5); qra.add(procJet); } // Quest 2 default: bay 2 empty
   // flashing amber beacons above our bay's doors
   const glowTex = (() => { const [c, g] = cv(128, 128); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.18, 'rgba(255,190,60,.9)'); gr.addColorStop(.5, 'rgba(255,140,20,.25)'); gr.addColorStop(1, 'rgba(255,120,0,0)');
@@ -867,7 +867,7 @@ async function loadHangarLightning() {
   if (procJet) qra.remove(procJet);
   qra.add(jet);
 }
-if (LITE < 2) { step("loading hangar Lightning"); loadHangarLightning().then(() => step("hangar Lightning ready"), e => step("hangar Lightning failed: " + e.message)); }
+if (LITE < 1) { step("loading hangar Lightning"); loadHangarLightning().then(() => step("hangar Lightning ready"), e => step("hangar Lightning failed: " + e.message)); }
 function updateDoors(dt) {
   if (!doors.opening) return;
   const before = doors.t;
