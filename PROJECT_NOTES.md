@@ -9,6 +9,17 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
 - Storage and cache names use a t5q2- prefix so they never clash with the Quest 3 version on the same github.io address.
 - Changes to the shared parts (flight model, sound, scenery) need making in both repositories.
 
+## Quest 2 findings (11 Dec evening)
+- The full Quest 3 load froze or crashed the Quest 2 (the original site freezes on it too).
+- Fixes: no 3D drawing on the flat page in the headset, textures capped at 1024 px, 85% VR resolution, graphics sent to the
+  GPU one piece at a time before Enter is enabled, and an on-page start-up log (t5q2-trail in localStorage).
+- Light modes (?lite=0/1/2 in the address; the page steps up a mode by itself after a failed start):
+  0 = full satellite imagery with streamed close-ups (crashed the Quest 2);
+  1 = DEFAULT: small satellite overview only (max 1024 px), drawn airfield, hangar Lightning on;
+  2 = drawn map, no hangar Lightning, no engine recordings, no cirrus, smaller panel.
+- Confirmed working on the owner's Quest 2 with the drawn map (19:15 build). Overview + hangar jet added at 19:30, awaiting test.
+- Next candidate: small close-up imagery (512 px) streamed near the aircraft only.
+
 ---- Notes inherited from the Quest 3 version ----
 
 # Project notes (status as of 11 Dec 2026)
