@@ -60,7 +60,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
   <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
-  <p class="attr">Q2 version 11 Dec 19:30 (overview imagery + hangar jet)</p>
+  <p class="attr">Q2 version 11 Dec 19:45 (hangar jet; overview on request)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -867,7 +867,7 @@ async function loadHangarLightning() {
   if (procJet) qra.remove(procJet);
   qra.add(jet);
 }
-if (LITE < 2) loadHangarLightning();
+if (LITE < 2) { step("loading hangar Lightning"); loadHangarLightning().then(() => step("hangar Lightning ready"), e => step("hangar Lightning failed: " + e.message)); }
 function updateDoors(dt) {
   if (!doors.opening) return;
   const before = doors.t;
@@ -957,12 +957,12 @@ async function loadTexture(url, maxSize) {
   }
   const t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
-async function initImagery(overviewOnly) {
+async function initImagery(overviewOnly, ovSize) {
   let man;
   try { const r = await fetch('imagery/manifest.json', { cache: 'no-cache' }); if (!r.ok) throw 0; man = await r.json(); } catch (e) { return false; }
   step('loading overview picture'); await paint();
   try {
-    const ov = groundMesh(new THREE.MeshBasicMaterial({ map: await loadTexture('imagery/' + man.overview.file, overviewOnly ? 1024 : 2048) }), 3);
+    const ov = groundMesh(new THREE.MeshBasicMaterial({ map: await loadTexture('imagery/' + man.overview.file, overviewOnly ? (ovSize > 1 ? ovSize : 512) : 2048) }), 3);
     placeQuad(ov, man.overview.n, man.overview.s, man.overview.w, man.overview.e);
   } catch (e) { return false; }
   if (overviewOnly) man = Object.assign({}, man, { detail: [], airfield: null }); // Quest 2 default: no close-ups streamed in flight
@@ -1458,15 +1458,18 @@ window.T5 = { ac, resetAircraft, toLocal, qra, groundQ, cockpit, get audio() { r
 checkXR();
 setTimeout(async () => {
   step('checking imagery'); await paint();
-  const real = LITE >= 2 ? false : await initImagery(LITE === 1);
-  step(real ? (LITE === 1 ? 'small satellite overview loaded' : 'full satellite imagery') : 'no satellite imagery (drawn map)'); await paint();
+  // mode 1 (default) uses the drawn map; ?overview=1 adds the small satellite overview (being tested on the Quest 2)
+  const OVERVIEW = new URLSearchParams(location.search).get('overview');
+  const real = LITE >= 2 ? false : LITE === 1 && OVERVIEW === null ? false : await initImagery(LITE === 1, +OVERVIEW || 0);
+  step(real ? (LITE === 1 ? 'small satellite overview loaded' : 'full satellite imagery') : 'drawn map (no satellite imagery)'); await paint();
   mapMesh.material.map = drawMap(real ? 1024 : 2048); step('map drawn'); await paint(); mapMesh.material.needsUpdate = true;
   if (real && LITE === 0) { airfield.visible = false; hangars.visible = false; } // the overview alone is too coarse to show the airfield // the real photo shows the airfield itself
   say(real ? 'Real satellite imagery loaded. Ready in the QRA shed at RAF Binbrook.' : 'Ready in the QRA shed at RAF Binbrook. The map is a simplified drawing here.');
-  setupOffline();
+  step('offline check'); await paint(); setupOffline();
   if (LITE >= 2) for (const c of clouds) { worldRoot.remove(c.mesh); c.mat.map.dispose(); }
   if (ON_QUEST) {
     // send the graphics to the headset a piece at a time before VR starts, instead of all in the first VR frame
+    step('collecting graphics'); await paint();
     const texs = new Set();
     scene.traverse(o => { const ms = o.material ? [].concat(o.material) : []; for (const m of ms) for (const k of ['map', 'alphaMap', 'emissiveMap']) if (m[k]) texs.add(m[k]); });
     let i = 0;
