@@ -60,7 +60,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
   <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
-  <p class="attr">Q2 version 11 Dec 19:20 (lighter map)</p>
+  <p class="attr">Q2 version 11 Dec 19:30 (satellite overview on)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -1462,9 +1462,9 @@ window.T5 = { ac, resetAircraft, toLocal, qra, groundQ, cockpit, get audio() { r
 checkXR();
 setTimeout(async () => {
   step('checking imagery'); await paint();
-  // mode 1 (default) uses the drawn map; ?overview=1 adds the small satellite overview (being tested on the Quest 2)
+  // mode 1 (default): small satellite overview over the drawn map (confirmed on the Quest 2); ?overview=0 turns it off
   const OVERVIEW = new URLSearchParams(location.search).get('overview');
-  const real = LITE >= 2 ? false : LITE === 1 && OVERVIEW === null ? false : await initImagery(LITE === 1, +OVERVIEW || 0);
+  const real = LITE >= 2 || OVERVIEW === '0' ? false : await initImagery(LITE === 1, +OVERVIEW || 0);
   step(real ? (LITE === 1 ? 'small satellite overview loaded' : 'full satellite imagery') : 'drawn map (no satellite imagery)'); await paint();
   mapMesh.material.map = drawMap(ON_QUEST ? 1024 : real ? 1024 : 2048); step('map drawn'); await paint(); mapMesh.material.needsUpdate = true;
   if (real && LITE === 0) { airfield.visible = false; hangars.visible = false; } // the overview alone is too coarse to show the airfield // the real photo shows the airfield itself
