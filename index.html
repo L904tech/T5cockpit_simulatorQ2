@@ -59,7 +59,8 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
     <button class="btn" id="reset">Scramble</button>
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
-  <p class="attr">Q2 version 11 Dec 19:00 (staged start)</p>
+  <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
+  <p class="attr">Q2 version 11 Dec 19:15 (drawn map, with log)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -90,14 +91,17 @@ const store = {
    ?lite=0, ?lite=1 or ?lite=2 in the address picks a mode by hand. */
 const trailPrev = store.get('t5q2-trail', []), lastStep = trailPrev[trailPrev.length - 1];
 const urlLite = new URLSearchParams(location.search).get('lite');
-let LITE = store.get('t5q2-lite', 0), crashNote = '';
-if (urlLite !== null) { LITE = clamp(+urlLite || 0, 0, 2); store.set('t5q2-lite', LITE); }
+let LITE = store.get('t5q2-lite2', 1), crashNote = '';
+if (urlLite !== null) { LITE = clamp(+urlLite || 0, 0, 2); store.set('t5q2-lite2', LITE); }
 else if (lastStep && lastStep !== 'ready' && lastStep !== 'flying OK' && lastStep !== 'left VR') {
-  LITE = Math.min(2, LITE + 1); store.set('t5q2-lite', LITE);
+  LITE = Math.min(2, LITE + 1); store.set('t5q2-lite2', LITE);
   crashNote = 'Last try stopped at: ' + trailPrev.slice(-4).join(' → ') + '. Now using light mode ' + LITE + '. ';
 }
 const trail = [];
-const step = t => { trail.push(t); if (trail.length > 12) trail.shift(); store.set('t5q2-trail', trail); };
+const t0 = performance.now();
+const step = t => { trail.push(t); if (trail.length > 12) trail.shift(); store.set('t5q2-trail', trail);
+  const el = document.getElementById('log'); if (el) el.textContent = trail.slice(-7).map(x => '› ' + x).join('\n') + '   (' + ((performance.now() - t0) / 1000).toFixed(1) + ' s)'; };
+const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 40))); // let the page show the latest step
 step('page loading');
 
 /* ================= geography ================= */
@@ -402,7 +406,7 @@ function drawAI(pitch, bank) {
   g.restore();
   aiTex.needsUpdate = true;
 }
-try { buildCockpitQ2(); } catch (e) { console.error(e); cpDyn.thr = null; setTimeout(() => say('Cockpit model failed (' + e.message + '), flying without it'), 2000); }
+step('building cockpit'); try { buildCockpitQ2(); } catch (e) { console.error(e); cpDyn.thr = null; setTimeout(() => say('Cockpit model failed (' + e.message + '), flying without it'), 2000); }
 
 /* ================= sky ================= */
 const SUN = new THREE.Vector3(-0.35, 0.62, 0.7).normalize(); // high sun from the south-west
@@ -955,6 +959,7 @@ async function loadTexture(url, maxSize) {
 async function initImagery() {
   let man;
   try { const r = await fetch('imagery/manifest.json', { cache: 'no-cache' }); if (!r.ok) throw 0; man = await r.json(); } catch (e) { return false; }
+  step('loading overview picture'); await paint();
   try {
     const ov = groundMesh(new THREE.MeshBasicMaterial({ map: await loadTexture('imagery/' + man.overview.file, 2048) }), 3);
     placeQuad(ov, man.overview.n, man.overview.s, man.overview.w, man.overview.e);
@@ -1048,7 +1053,7 @@ function standby() {
   const rec = audio && audio.rec; if (rec && rec.startSrc) { try { rec.startSrc.stop(); } catch (e) {} rec.startSrc = null; }
   if (!renderer.xr.isPresenting) showMsg('Ready in the QRA shed\nPress Scramble (or Enter) to start');
 }
-resetAircraft('standby');
+step('scene built'); resetAircraft('standby');
 const G = 9.81, DRAG = 1.3e-4;
 // Simple atmosphere and transonic drag, tuned to the Lightning: about Mach 0.9 flat out at low level,
 // dry power stalls just below Mach 1 (reheat punches through), and about Mach 2.3 with reheat around 40,000 ft.
@@ -1450,8 +1455,10 @@ window.T5 = { ac, resetAircraft, toLocal, qra, groundQ, cockpit, get audio() { r
 /* ================= start ================= */
 checkXR();
 setTimeout(async () => {
+  step('checking imagery'); await paint();
   const real = LITE >= 1 ? false : await initImagery();
-  mapMesh.material.map = drawMap(real ? 1024 : 2048); mapMesh.material.needsUpdate = true;
+  step(real ? 'imagery found' : 'no satellite imagery (drawn map)'); await paint();
+  mapMesh.material.map = drawMap(real ? 1024 : 2048); step('map drawn'); await paint(); mapMesh.material.needsUpdate = true;
   if (real) { airfield.visible = false; hangars.visible = false; } // the real photo shows the airfield itself
   say(real ? 'Real satellite imagery loaded. Ready in the QRA shed at RAF Binbrook.' : 'Ready in the QRA shed at RAF Binbrook. The map is a simplified drawing here.');
   setupOffline();
@@ -1461,9 +1468,14 @@ setTimeout(async () => {
     const texs = new Set();
     scene.traverse(o => { const ms = o.material ? [].concat(o.material) : []; for (const m of ms) for (const k of ['map', 'alphaMap', 'emissiveMap']) if (m[k]) texs.add(m[k]); });
     let i = 0;
-    for (const t of texs) { i++; say(crashNote + `Preparing graphics ${i} of ${texs.size}…`); step('preparing graphics ' + i + '/' + texs.size); try { renderer.initTexture(t); } catch (e) {} await new Promise(r => setTimeout(r, 80)); }
-    step('preparing shaders'); say(crashNote + 'Preparing shaders…');
-    try { await renderer.compileAsync(scene, camera); } catch (e) {}
+    for (const t of texs) {
+      i++; const im = t.image || {}; say(crashNote + `Preparing graphics ${i} of ${texs.size}…`);
+      step(`graphics ${i}/${texs.size}: ${im.width || '?'}×${im.height || '?'}`); await paint();
+      try { renderer.initTexture(t); } catch (e) { step('  failed: ' + e.message); }
+      await new Promise(r => setTimeout(r, 80));
+    }
+    step('preparing shaders'); say(crashNote + 'Preparing shaders…'); await paint();
+    try { await renderer.compileAsync(scene, camera); } catch (e) { step('  shaders failed: ' + e.message); }
     say(crashNote + (real ? 'Satellite imagery ready. ' : '') + `Light mode ${LITE}. Press Enter cockpit.`);
   } else if (crashNote) say(crashNote);
   step('ready'); graphicsReady = true; syncEnter();
