@@ -60,7 +60,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
   <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
-  <p class="attr">Q2 version 11 Dec 19:45 (hangar jet; overview on request)</p>
+  <p class="attr">Q2 version 11 Dec 20:00 (plain hangar jet)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -93,11 +93,10 @@ const store = {
 const trailPrev = store.get('t5q2-trail', []), lastStep = trailPrev[trailPrev.length - 1];
 const urlLite = new URLSearchParams(location.search).get('lite');
 let LITE = store.get('t5q2-lite3', 1), crashNote = '';
+const failed = lastStep && lastStep !== 'ready' && lastStep !== 'flying OK' && lastStep !== 'left VR';
 if (urlLite !== null) { LITE = clamp(+urlLite || 0, 0, 2); store.set('t5q2-lite3', LITE); }
-else if (lastStep && lastStep !== 'ready' && lastStep !== 'flying OK' && lastStep !== 'left VR') {
-  LITE = Math.min(2, LITE + 1); store.set('t5q2-lite3', LITE);
-  crashNote = 'Last try stopped at: ' + trailPrev.slice(-4).join(' → ') + '. Now using light mode ' + LITE + '. ';
-}
+else if (failed) { LITE = Math.min(2, LITE + 1); store.set('t5q2-lite3', LITE); }
+if (failed) crashNote = 'Last try stopped at: ' + trailPrev.slice(-4).join(' → ') + '. Light mode ' + LITE + '. ';
 const trail = [];
 const t0 = performance.now();
 const step = t => { trail.push(t); if (trail.length > 12) trail.shift(); store.set('t5q2-trail', trail);
@@ -839,6 +838,7 @@ function liveryMaterial() {
   };
   return m;
 }
+const PLAIN_JET = new URLSearchParams(location.search).get('livery') === null; // ?livery=1 tries the painted version
 async function loadHangarLightning() {
   let buf;
   try { const r = await fetch('models/lightning.bin'); if (!r.ok) return; buf = await r.arrayBuffer(); } catch (e) { return; }
@@ -853,7 +853,7 @@ async function loadHangarLightning() {
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const S = 16.8 / 70.26; // model length → real Lightning length (m)
   const jet = new THREE.Group(); jet.position.set(BAY + WALL, 0, 10.5);
-  const body = new THREE.Mesh(geo, liveryMaterial()); body.renderOrder = 20;
+  const body = new THREE.Mesh(geo, PLAIN_JET ? new THREE.MeshLambertMaterial({ color: 0xb9bec2, side: THREE.DoubleSide }) : liveryMaterial()); body.renderOrder = 20;
   body.rotation.y = -Math.PI / 2; body.scale.setScalar(S); body.position.set(0, -57.57 * S + .45, -10 * S); // nose towards the doors
   jet.add(body);
   // undercarriage (the model has none): main legs under the wings, nose leg forward
