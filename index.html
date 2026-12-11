@@ -59,7 +59,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
     <button class="btn" id="reset">Scramble</button>
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes, R for reheat, H for the readout.</p>
-  <p class="attr">Q2 version 11 Dec 18:05</p>
+  <p class="attr">Q2 version 11 Dec 18:45 (light)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -95,12 +95,16 @@ const EYE = 3.4; // pilot eye height above ground on the runway (m)
 
 /* ================= renderer ================= */
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Quest 2 is much weaker than the Quest 3: in its browser the flat page doesn't draw the 3D view at all (it froze the
+// headset), textures are kept small, and the VR view renders at a slightly lower resolution.
+const ON_QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(ON_QUEST ? 1 : Math.min(devicePixelRatio, 2));
+try { renderer.xr.setFramebufferScaleFactor(.85); } catch (e) {}
 renderer.setClearColor(0x000000, 0);
 renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local');
-const aniso = renderer.capabilities.getMaxAnisotropy();
+const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 const scene = new THREE.Scene();
 const HORIZON = new THREE.Color(0xc9def0);
 scene.fog = new THREE.FogExp2(HORIZON, 1 / 52000);
@@ -922,23 +926,28 @@ function updateClouds(x, z) {
 
 /* ================= real imagery (when hosted with the imagery pack) ================= */
 const imagery = { chunks: [], ok: false };
-async function loadTexture(url) {
+async function loadTexture(url, maxSize) {
   const res = await fetch(url); if (!res.ok) throw new Error(res.status);
-  const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
+  let bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' });
+  const M = maxSize || 1024;
+  if (bmp.width > M || bmp.height > M) { // shrink big pictures: a 2048 px photo is 21 MB of graphics memory, 1024 px is a quarter of that
+    const k = M / Math.max(bmp.width, bmp.height), small = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: 'medium' });
+    bmp.close(); bmp = small;
+  }
   const t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 async function initImagery() {
   let man;
   try { const r = await fetch('imagery/manifest.json', { cache: 'no-cache' }); if (!r.ok) throw 0; man = await r.json(); } catch (e) { return false; }
   try {
-    const ov = groundMesh(new THREE.MeshBasicMaterial({ map: await loadTexture('imagery/' + man.overview.file) }), 3);
+    const ov = groundMesh(new THREE.MeshBasicMaterial({ map: await loadTexture('imagery/' + man.overview.file, 2048) }), 3);
     placeQuad(ov, man.overview.n, man.overview.s, man.overview.w, man.overview.e);
   } catch (e) { return false; }
   for (const c of man.detail.concat(man.airfield ? [man.airfield] : [])) {
     const m = groundMesh(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }), c === man.airfield ? 7 : 4);
     placeQuad(m, c.n, c.s, c.w, c.e); m.visible = false;
     const ctr = toLocal((c.n + c.s) / 2, (c.w + c.e) / 2);
-    imagery.chunks.push({ ...c, mesh: m, cx: ctr.x, cz: ctr.z, state: 'none', far: c === man.airfield ? 9000 : 30000 });
+    imagery.chunks.push({ ...c, mesh: m, cx: ctr.x, cz: ctr.z, state: 'none', far: c === man.airfield ? 8000 : 16000 });
   }
   imagery.ok = true; imagery.files = ['imagery/manifest.json', 'imagery/' + man.overview.file, ...imagery.chunks.map(c => 'imagery/' + c.file)];
   $('attr').innerHTML = '';
@@ -951,9 +960,9 @@ function updateImagery(x, z) {
   if (!imagery.ok) return;
   for (const c of imagery.chunks) {
     const d = Math.hypot(c.cx - x, c.cz - z);
-    if (d < c.far && c.state === 'none' && loading < 2) {
+    if (d < c.far && c.state === 'none' && loading < 1) {
       c.state = 'loading'; loading++;
-      loadTexture('imagery/' + c.file).then(t => { c.mesh.material.map = t; c.mesh.material.transparent = true; c.mesh.material.needsUpdate = true; c.mesh.visible = true; c.state = 'ready'; c.fade = 0; })
+      loadTexture('imagery/' + c.file, c.file === 'binbrook.jpg' ? 2048 : 1024).then(t => { c.mesh.material.map = t; c.mesh.material.transparent = true; c.mesh.material.needsUpdate = true; c.mesh.visible = true; c.state = 'ready'; c.fade = 0; })
         .catch(() => { c.state = 'failed'; }).finally(() => { loading--; });
     } else if (d > c.far * 1.6 && c.state === 'ready') {
       c.mesh.material.map.dispose(); c.mesh.material.map = null; c.mesh.visible = false; c.state = 'none';
@@ -1391,6 +1400,7 @@ addEventListener('resize', resize); resize();
 let last = performance.now(), hudT = 0;
 renderer.setAnimationLoop((time, frame) => {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (ON_QUEST && !renderer.xr.isPresenting) return; // the headset only draws the scene in VR
   let input = { p: 0, r: 0 };
   if (renderer.xr.isPresenting) input = readXR(dt, frame);
   else { camera.position.set(0, 0, 0); camera.rotation.set(-4 * D2R, 0, 0); input = readPreview(dt); }
@@ -1420,9 +1430,10 @@ window.T5 = { ac, resetAircraft, toLocal, qra, groundQ, cockpit, get audio() { r
 checkXR();
 setTimeout(async () => {
   const real = await initImagery();
-  mapMesh.material.map = drawMap(real ? 1024 : 4096); mapMesh.material.needsUpdate = true;
+  mapMesh.material.map = drawMap(real ? 1024 : 2048); mapMesh.material.needsUpdate = true;
   if (real) { airfield.visible = false; hangars.visible = false; } // the real photo shows the airfield itself
   say(real ? 'Real satellite imagery loaded. Ready in the QRA shed at RAF Binbrook.' : 'Ready in the QRA shed at RAF Binbrook. The map is a simplified drawing here.');
+  if (ON_QUEST) say((real ? 'Real satellite imagery ready. ' : '') + 'The view is only drawn in VR on the headset: press Enter cockpit.');
   setupOffline();
 }, 30);
 }
