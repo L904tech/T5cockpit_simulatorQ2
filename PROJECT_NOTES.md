@@ -17,7 +17,9 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
   0 = full satellite imagery with streamed close-ups (crashed the Quest 2);
   1 = DEFAULT: small satellite overview only (max 1024 px), drawn airfield, hangar Lightning on;
   2 = drawn map, no hangar Lightning, no engine recordings, no cirrus, smaller panel.
-- Confirmed working on the owner's Quest 2 with the drawn map (19:15 build). Overview + hangar jet added at 19:30, awaiting test.
+- Confirmed working on the owner's Quest 2 with the drawn map (19:15 build).
+- 1024 px overview + hangar jet: page stalled after 'map drawn'. Hangar jet alone: black screen on entering VR.
+  Owner decided: no second jet in the Quest 2 version (bay 2 empty in modes 1 and 2). 512 px overview still untested (?overview=1).
 - Next candidate: small close-up imagery (512 px) streamed near the aircraft only.
 
 ---- Notes inherited from the Quest 3 version ----
