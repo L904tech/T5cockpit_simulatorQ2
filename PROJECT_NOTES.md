@@ -28,6 +28,19 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
 - 20:00: owner found the 16 km edge too close at altitude; imagery streaming now identical to the Quest 3 (30 km, 2 at a time, drop at 1.6×).
 - Next candidate: small close-up imagery (512 px) streamed near the aircraft only.
 
+## Added 12 Dec: modelled T5 cockpit from the owner's photos
+- New shared cockpit block in index.html (identical in both repositories: buildCockpitT5 / updateCockpitT5, between
+  "virtual T5 cockpit (modelled on photos" and "buildCockpitT5(); }"). Change it in both.
+- Layout from photos of a real T5 cockpit: OR946 group (strip-speed I.A.S./Mach with moving pointer and sliding Mach tape,
+  attitude display with cream sky and ring reticle + slip ball, navigation display with compass card, bearing pointer and
+  range counter to Binbrook, counter altimeter with 1005 mb window, rate of climb), standard warning panel (GEN/HYD captions
+  light during the start), armament select, UHF and autopilot controllers, tank lights on the coaming, standby instruments,
+  RPM/JPT/fuel (fuel burns), services and hydraulic pressure, oxygen doll's eyes, radar display and hood top left, gunsight
+  with reflector glass, instructor's radar visor, two sticks with Lightning grips, brown leather seats with striped handles.
+- Worn, chipped paint drawn once into canvas textures; 3D parts get baked shading; static parts merged by material.
+- Built in a fixed default frame and fitted to the calibration by cpRoot (fitCockpit).
+- Panel texture 2048 px on the headset, 1024 px in light mode 2.
+
 ---- Notes inherited from the Quest 3 version ----
 
 # Project notes (status as of 11 Dec 2026)
