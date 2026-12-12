@@ -58,6 +58,10 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
 - Cleethorpes Pier at 53.5611, -0.0267, bearing 060: 102 m on iron piles, walkway out to the white pavilion (Papa's) with green
   arched roof and the arched front facing the shore, shelter at the promenade end.
 
+## Added 12 Dec 21:30: testing shortcut
+- Trigger (index finger) skips the engine start: doors open, both engines at 20%, ready to taxi (skipStart). Works while
+  waiting in the shed (acts like A, then skips) and during the start-up; ignored once the engines are running.
+
 ---- Notes inherited from the Quest 3 version ----
 
 # Project notes (status as of 11 Dec 2026)
