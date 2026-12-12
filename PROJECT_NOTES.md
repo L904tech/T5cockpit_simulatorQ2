@@ -41,6 +41,17 @@ Copied from T5cockpit_simulator on 11 Dec 2026. Differences from the Quest 3 ver
 - Built in a fixed default frame and fitted to the calibration by cpRoot (fitCockpit).
 - Panel texture 2048 px on the headset, 1024 px in light mode 2.
 
+## Added 12 Dec evening: Binbrook as it was in the Lightning years (owner's photos)
+- Airfield picture drawn over the satellite imagery (airfieldTex / BB in index.html, identical in both repos): mown grass inside
+  the perimeter track (half see-through), perimeter track, the closed wartime runways 08/26 and 14/32 (1280 x 46 m, weathered,
+  white crosses near each end), spectacle dispersal pans, ORP beside the 03 threshold, paved undershoot with white arrows,
+  curved technical-site apron. Alpha-blended without touching framebuffer alpha; no longer hidden when imagery loads.
+- Technical site in 3D (buildTechSite): four C-type hangars (dark green, gable roofs, doors in the ends), control tower with
+  glazed room and lattice mast, workshop block. Positions are estimates (photos + Brookenby village position); nudge BB.O/BB.tech.
+- QRA shed moved beside the south end of 03 (QRA_AT, 165 m right of the centreline, doors facing a taxiway onto the runway);
+  the start now taxis out and turns right onto 03.
+- Runway numbers fixed: 03 reads upright from the south, 21 from the north.
+
 ---- Notes inherited from the Quest 3 version ----
 
 # Project notes (status as of 11 Dec 2026)
