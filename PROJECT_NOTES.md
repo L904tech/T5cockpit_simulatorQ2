@@ -136,3 +136,10 @@ If the headset shows an old version, add ?v=NNNN to the address.
   ~M1.04 at sea level, ~50,000 ft/min initial climb, 36,000 ft in ~1.75–2.5 min, ~M2.2 at 40,000 ft.
 - Quest 3 version has an "Enter VR (modelled cockpit)" button next to mixed reality.
 - QRA shed position confirmed correct by owner.
+
+## Added 13 Dec 23:30: Humber Bridge and Spurn lighthouse (buildLandmarks, identical in both repos)
+- Humber Bridge: main span centre 53.7064 N, 0.4502 W, bearing 359. Towers 155.5 m (two tapering concrete legs, four
+  portal beams, piers), main span 1410 m, side spans 280 m (Hessle, north) and 530 m (Barton, south), deck 28.5 m wide,
+  30 m at the towers rising to 33 m mid-span, anchorage blocks, parabolic main cables, hangers every 18 m (one LineSegments).
+- Spurn lighthouse (1895) at 53.578996 N, 0.118325 E: 39 m tapered round tower, black with one white band ~10 m deep in
+  the middle, white gallery, lantern and dome. Disused since 1985, so unlit.
