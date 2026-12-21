@@ -88,7 +88,7 @@ body{margin:0;background:#9ec3e6;color:var(--ink);font:15px/1.45 system-ui,-appl
   </div>
   <p class="help"><b>On the Quest 2:</b> sit down, hold the right controller like a stick and tilt it to fly. Thumbstick forward or back sets power, the <b>side trigger</b> is the wheel brakes on the ground and the airbrakes in flight, <b>A</b> starts the scramble and then toggles reheat, a thumbstick click shows or hides the readout. Press <b>B</b> to start again (re-centre, then a fresh scramble). <b>Air-to-air refuelling:</b> a Victor tanker loiters off Mablethorpe at 20,000 ft with both hoses trailed. Join astern a basket and fly the probe (out to your left, ahead of the nose) into it; behind the basket your speed is matched for you, the stick is softened and a cue line says which way to go. Throttle back to disconnect. <b>Start at the tanker</b> puts you right behind it (set it before entering the headset).<br><b>Here:</b> arrow keys or drag on the view to fly, W and S for throttle, Space for brakes (airbrakes in flight), R for reheat, H for the readout.</p>
   <pre id="log" style="margin:8px 0 0;font:12px/1.35 ui-monospace,monospace;color:#cfe8c8;white-space:pre-wrap;max-height:9.5em;overflow:hidden"></pre>
-  <p class="attr">Q2 version 21 Dec 16:35 (Spurn, Belmont dimmer)</p>
+  <p class="attr">Q2 version 21 Dec 16:45 (dimmer mast and lighthouse lights)</p>
   <p class="attr" id="attr">Map: simplified drawing of the area. Real satellite imagery loads when the app is hosted with its imagery pack.</p>
 </section>
 
@@ -1778,7 +1778,7 @@ function buildLandmarks2() {
     for (const h of [60, 120, 180, 240, 300]) for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + .3, R = 120 + h * .55; gv.push(0, h, 0, Math.cos(a) * R, 0, Math.sin(a) * R); }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3));
     const gl = new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: new THREE.Color(0x6f7478).multiplyScalar(.2), transparent: true, opacity: .7 })); gl.renderOrder = 20; B.add(gl);
-    const red = new THREE.Color(1, .1, .05);
+    const red = new THREE.Color(1, .1, .05).multiplyScalar(.3); // warning lights at 30% (owner)
     pts(B, [70, 140, 210, 280, H].map(h => [[0, h + 1, 0], red]), 9);
   }
 
@@ -1836,7 +1836,7 @@ function buildLandmarks2() {
     add(F, new THREE.SphereGeometry(2.5, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), white, 0, 25.9, 0);
     box(F, white, 8, 22, 0, 6, -6, 6);                                                      // keepers' buildings
     const fl = pts(F, [[[0, 24.5, 0], new THREE.Color(1, 1, .9)]], 26);
-    fl.onBeforeRender = () => { const t = (performance.now() / 1000) % 15; fl.material.opacity = (t < 9 && (t % 2.2) < .35) ? 1 : 0; };
+    fl.onBeforeRender = () => { const t = (performance.now() / 1000) % 15; fl.material.opacity = (t < 9 && (t % 2.2) < .35) ? .2 : 0; }; // flashes at 20% (owner)
   }
 
   // ---- RAF Fylingdales: the three-sided truncated pyramid radar (about 40 m high) on Snod Hill, North York Moors.
