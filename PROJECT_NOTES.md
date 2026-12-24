@@ -309,3 +309,4 @@ The sim can be tested in an emulated headset: Meta IWER (npm iwer, metaQuest3 / 
 - To remove: delete from the "Christmas special" comment to the end of TGT, and restore the Bear messages in updateIntercept.
 - 24 Dec 09:25: 'Start 1 mile behind Father Christmas' button (targetStart, AAR.bStart, or ?start=santa): 1 nm astern, 60 m right, closing
   at about 60 kt, throttle trimmed to hold speed. Exclusive with 'Start at the tanker'. Says 'the Bear' once the Bear is back.
+- 24 Dec 10:00: that start is now 1/4 nautical mile (463 m) astern, closing at about 30 kt (owner's request), 90 m right so the windscreen pillar does not hide him.
